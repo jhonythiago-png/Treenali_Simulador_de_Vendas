@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Precificação Profissional — Simulador de Taxas</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  /* ── Reset & Base ──────────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --azul-escuro:  #1A3A5C;
+    --azul-medio:   #2563EB;
+    --azul-claro:   #DBEAFE;
+    --verde-escuro: #14532D;
+    --verde-medio:  #16A34A;
+    --verde-claro:  #DCFCE7;
+    --laranja:      #EA580C;
+    --laranja-claro:#FFF7ED;
+    --amarelo:      #EAB308;
+    --amarelo-claro:#FEF9C3;
+    --cinza-bg:     #F1F5F9;
+    --cinza-borda:  #CBD5E1;
+    --branco:       #FFFFFF;
+    --texto:        #1E293B;
+    --texto-suave:  #64748B;
+    --vermelho:     #DC2626;
+    --vermelho-claro:#FEE2E2;
+    --sombra:       0 2px 12px rgba(0,0,0,0.08);
+    --sombra-hover: 0 6px 24px rgba(0,0,0,0.14);
+    --radius:       12px;
+    --radius-sm:    8px;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--cinza-bg);
+    color: var(--texto);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ─────────────────────────────────────────────────────────────── */
+  header {
+    background: linear-gradient(135deg, var(--azul-escuro) 0%, var(--azul-medio) 100%);
+    color: #fff;
+    padding: 0 24px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.2);
+  }
+  .header-inner {
+    max-width: 1280px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .logo { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px; }
+  .logo span { color: #93C5FD; }
+  nav { display: flex; gap: 4px; }
+  nav a {
+    color: rgba(255,255,255,0.8); text-decoration: none;
+    padding: 6px 14px; border-radius: 6px; font-size: 0.875rem;
+    transition: all .2s;
+  }
+  nav a:hover, nav a.active { background: rgba(255,255,255,0.15); color: #fff; }
+
+  /* ── Hero ────────────────────────────────────────────────────────────────── */
+  .hero {
+    background: linear-gradient(135deg, var(--azul-escuro) 0%, #1E40AF 60%, var(--azul-medio) 100%);
+    color: #fff; padding: 64px 24px 80px;
+    text-align: center;
+  }
+  .hero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; margin-bottom: 16px; }
+  .hero h1 span { color: #93C5FD; }
+  .hero p { font-size: 1.1rem; color: rgba(255,255,255,0.8); max-width: 600px; margin: 0 auto 32px; }
+  .hero-badges { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .badge {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+    color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 0.85rem;
+    backdrop-filter: blur(4px);
+  }
+
+  /* ── Layout ──────────────────────────────────────────────────────────────── */
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 24px 80px; }
+  section { margin-bottom: 48px; }
+  .section-title {
+    font-size: 1.4rem; font-weight: 700; color: var(--azul-escuro);
+    margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 2px;
+    background: linear-gradient(90deg, var(--azul-medio), transparent);
+    border-radius: 2px;
+  }
+
+  /* ── Cards ───────────────────────────────────────────────────────────────── */
+  .card {
+    background: var(--branco); border-radius: var(--radius);
+    box-shadow: var(--sombra); padding: 28px;
+    transition: box-shadow .2s;
+  }
+  .card:hover { box-shadow: var(--sombra-hover); }
+  .card-title {
+    font-size: 1rem; font-weight: 700; color: var(--azul-escuro);
+    margin-bottom: 16px; padding-bottom: 10px;
+    border-bottom: 2px solid var(--azul-claro);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── Grid ────────────────────────────────────────────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+
+  /* ── KPI Cards ───────────────────────────────────────────────────────────── */
+  .kpi-card {
+    background: var(--branco); border-radius: var(--radius);
+    box-shadow: var(--sombra); padding: 20px 24px;
+    border-left: 4px solid var(--azul-medio);
+    transition: all .2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--sombra-hover); }
+  .kpi-label { font-size: 0.8rem; font-weight: 600; color: var(--texto-suave); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-value { font-size: 1.8rem; font-weight: 800; color: var(--azul-escuro); margin: 4px 0; }
+  .kpi-sub { font-size: 0.8rem; color: var(--texto-suave); }
+  .kpi-card.verde { border-left-color: var(--verde-medio); }
+  .kpi-card.verde .kpi-value { color: var(--verde-escuro); }
+  .kpi-card.laranja { border-left-color: var(--laranja); }
+  .kpi-card.laranja .kpi-value { color: var(--laranja); }
+  .kpi-card.amarelo { border-left-color: var(--amarelo); }
+  .kpi-card.amarelo .kpi-value { color: #92400E; }
+
+  /* ── Inputs ──────────────────────────────────────────────────────────────── */
+  .input-group { margin-bottom: 16px; }
+  .input-group label {
+    display: block; font-size: 0.85rem; font-weight: 600;
+    color: var(--texto-suave); margin-bottom: 6px;
+  }
+  .input-group input, .input-group select {
+    width: 100%; padding: 10px 14px;
+    border: 2px solid var(--cinza-borda); border-radius: var(--radius-sm);
+    font-size: 1rem; color: var(--texto); background: var(--branco);
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  .input-group input:focus, .input-group select:focus {
+    border-color: var(--azul-medio);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .input-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* ── Botão ───────────────────────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: var(--radius-sm);
+    font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    border: none; transition: all .2s; text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--azul-medio), var(--azul-escuro));
+    color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37,99,235,0.4); }
+  .btn-verde {
+    background: linear-gradient(135deg, var(--verde-medio), var(--verde-escuro));
+    color: #fff; box-shadow: 0 4px 12px rgba(22,163,74,0.3);
+  }
+  .btn-verde:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(22,163,74,0.4); }
+  .btn-full { width: 100%; justify-content: center; }
+
+  /* ── Tabela de taxas ─────────────────────────────────────────────────────── */
+  .taxa-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .taxa-table th {
+    background: var(--azul-escuro); color: #fff;
+    padding: 10px 14px; text-align: left; font-weight: 600;
+  }
+  .taxa-table th:first-child { border-radius: 8px 0 0 0; }
+  .taxa-table th:last-child  { border-radius: 0 8px 0 0; }
+  .taxa-table td { padding: 9px 14px; border-bottom: 1px solid var(--cinza-borda); }
+  .taxa-table tr:nth-child(even) td { background: var(--cinza-bg); }
+  .taxa-table tr:hover td { background: var(--azul-claro); }
+  .taxa-badge {
+    display: inline-block; padding: 2px 10px; border-radius: 12px;
+    font-size: 0.78rem; font-weight: 700;
+  }
+  .taxa-badge.baixa  { background: var(--verde-claro); color: var(--verde-escuro); }
+  .taxa-badge.media  { background: var(--amarelo-claro); color: #92400E; }
+  .taxa-badge.alta   { background: var(--vermelho-claro); color: var(--vermelho); }
+
+  /* ── Resultado cards ─────────────────────────────────────────────────────── */
+  .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 20px; }
+  .result-item {
+    background: var(--cinza-bg); border-radius: var(--radius-sm);
+    padding: 14px; text-align: center; border: 2px solid transparent;
+    transition: all .2s;
+  }
+  .result-item.destaque { border-color: var(--verde-medio); background: var(--verde-claro); }
+  .result-item.perda    { border-color: var(--vermelho); background: var(--vermelho-claro); }
+  .result-item-label { font-size: 0.75rem; font-weight: 600; color: var(--texto-suave); margin-bottom: 4px; }
+  .result-item-preco { font-size: 1.1rem; font-weight: 800; color: var(--azul-escuro); }
+  .result-item-lucro { font-size: 0.85rem; font-weight: 600; margin-top: 2px; }
+  .lucro-pos { color: var(--verde-escuro); }
+  .lucro-neg { color: var(--vermelho); }
+  .result-item-parcela { font-size: 0.75rem; color: var(--texto-suave); margin-top: 2px; }
+
+  /* ── Comparação ──────────────────────────────────────────────────────────── */
+  .comp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .comp-table th {
+    background: var(--azul-escuro); color: #fff;
+    padding: 10px 12px; text-align: center; font-weight: 600; font-size: 0.8rem;
+  }
+  .comp-table td { padding: 9px 12px; border-bottom: 1px solid var(--cinza-borda); text-align: center; }
+  .comp-table tr:nth-child(even) td { background: var(--cinza-bg); }
+  .comp-table tr:hover td { background: var(--azul-claro); }
+  .comp-table td:first-child { text-align: left; font-weight: 600; }
+  .tag-repassar { background: var(--verde-claro); color: var(--verde-escuro); padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; }
+  .tag-absorver { background: var(--amarelo-claro); color: #92400E; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; }
+  .tag-prejuizo { background: var(--vermelho-claro); color: var(--vermelho); padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; }
+
+  /* ── Tabs ────────────────────────────────────────────────────────────────── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 2px solid var(--cinza-borda); }
+  .tab-btn {
+    padding: 10px 20px; border: none; background: none; cursor: pointer;
+    font-size: 0.9rem; font-weight: 600; color: var(--texto-suave);
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    transition: all .2s; border-radius: 6px 6px 0 0;
+  }
+  .tab-btn:hover { color: var(--azul-medio); background: var(--azul-claro); }
+  .tab-btn.active { color: var(--azul-medio); border-bottom-color: var(--azul-medio); background: var(--azul-claro); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── Chart container ─────────────────────────────────────────────────────── */
+  .chart-wrap { position: relative; height: 320px; }
+
+  /* ── Desconto simulador ──────────────────────────────────────────────────── */
+  .desc-result {
+    background: linear-gradient(135deg, var(--verde-claro), #BBF7D0);
+    border: 2px solid var(--verde-medio); border-radius: var(--radius);
+    padding: 24px; text-align: center; margin-top: 20px;
+  }
+  .desc-result h3 { color: var(--verde-escuro); font-size: 1rem; margin-bottom: 8px; }
+  .desc-result .big { font-size: 2.5rem; font-weight: 900; color: var(--verde-escuro); }
+  .desc-result p { color: var(--verde-escuro); font-size: 0.9rem; margin-top: 8px; }
+
+  /* ── Footer ──────────────────────────────────────────────────────────────── */
+  footer {
+    background: var(--azul-escuro); color: rgba(255,255,255,0.7);
+    text-align: center; padding: 24px; font-size: 0.85rem;
+  }
+  footer strong { color: #fff; }
+
+  /* ── Responsive ──────────────────────────────────────────────────────────── */
+  @media (max-width: 768px) {
+    .header-inner { flex-direction: column; height: auto; padding: 12px 0; gap: 8px; }
+    nav { flex-wrap: wrap; justify-content: center; }
+    .input-row, .input-row-3 { grid-template-columns: 1fr; }
+    .hero { padding: 40px 16px 60px; }
+    main { padding: 24px 16px 60px; }
+  }
+
+  /* ── Animações ───────────────────────────────────────────────────────────── */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+  .fade-in { animation: fadeIn .4s ease both; }
+  .delay-1 { animation-delay: .1s; }
+  .delay-2 { animation-delay: .2s; }
+  .delay-3 { animation-delay: .3s; }
+
+  /* ── Tooltip ─────────────────────────────────────────────────────────────── */
+  .info-tip {
+    display: inline-block; width: 18px; height: 18px; background: var(--azul-medio);
+    color: #fff; border-radius: 50%; text-align: center; font-size: 0.7rem;
+    font-weight: 700; line-height: 18px; cursor: help; margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="logo">💳 Precifica<span>Pro</span></div>
+    <nav>
+      <a href="#taxas" class="active">Taxas</a>
+      <a href="#simulador">Simulador</a>
+      <a href="#comparacao">Comparação</a>
+      <a href="#promocoes">Promoções</a>
+      <a href="#desconto">Desconto PIX</a>
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Simulador de <span>Precificação</span> Profissional</h1>
+  <p>Calcule preços, compare cenários e descubra quanto lucro você realmente tem em cada forma de pagamento.</p>
+  <div class="hero-badges">
+    <span class="badge">✅ Visa / Mastercard</span>
+    <span class="badge">✅ Elo / Amex</span>
+    <span class="badge">✅ PIX</span>
+    <span class="badge">✅ Crédito até 12x</span>
+    <span class="badge">✅ Absorver ou Repassar</span>
+  </div>
+</div>
+
+<main>
+
+  <!-- ── KPIs ──────────────────────────────────────────────────────────────── -->
+  <div class="grid-4 fade-in" style="margin-bottom:40px;">
+    <div class="kpi-card">
+      <div class="kpi-label">Taxa PIX</div>
+      <div class="kpi-value">0%</div>
+      <div class="kpi-sub">Visa / Master / Elo / Amex</div>
+    </div>
+    <div class="kpi-card verde">
+      <div class="kpi-label">Menor Taxa Crédito</div>
+      <div class="kpi-value">3,15%</div>
+      <div class="kpi-sub">Crédito 1x — Visa/Master</div>
+    </div>
+    <div class="kpi-card laranja">
+      <div class="kpi-label">Maior Taxa Crédito</div>
+      <div class="kpi-value">13,41%</div>
+      <div class="kpi-sub">Crédito 12x — Elo/Amex</div>
+    </div>
+    <div class="kpi-card amarelo">
+      <div class="kpi-label">Margem Padrão</div>
+      <div class="kpi-value">120%</div>
+      <div class="kpi-sub">Configurável no simulador</div>
+    </div>
+  </div>
+
+  <!-- ── SEÇÃO: TAXAS ───────────────────────────────────────────────────────── -->
+  <section id="taxas">
+    <h2 class="section-title">⚙️ Tabela de Taxas por Bandeira</h2>
+    <div class="grid-2">
+
+      <!-- Visa/Master -->
+      <div class="card fade-in delay-1">
+        <div class="card-title">💳 Visa / Mastercard</div>
+        <table class="taxa-table">
+          <thead>
+            <tr><th>Forma de Pagamento</th><th>Taxa</th><th>Nível</th></tr>
+          </thead>
+          <tbody id="tabela-vm"></tbody>
+        </table>
+      </div>
+
+      <!-- Elo/Amex -->
+      <div class="card fade-in delay-2">
+        <div class="card-title">💳 Elo / Amex</div>
+        <table class="taxa-table">
+          <thead>
+            <tr><th>Forma de Pagamento</th><th>Taxa</th><th>Nível</th></tr>
+          </thead>
+          <tbody id="tabela-ea"></tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- Gráfico comparativo de taxas -->
+    <div class="card fade-in delay-3" style="margin-top:24px;">
+      <div class="card-title">📊 Comparativo Visual de Taxas</div>
+      <div class="chart-wrap">
+        <canvas id="chartTaxas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SEÇÃO: SIMULADOR ───────────────────────────────────────────────────── -->
+  <section id="simulador">
+    <h2 class="section-title">🛒 Simulador de Preços</h2>
+    <div class="grid-2">
+
+      <!-- Inputs -->
+      <div class="card fade-in">
+        <div class="card-title">⚙️ Parâmetros do Produto</div>
+        <div class="input-group">
+          <label>Nome do Produto / Serviço</label>
+          <input type="text" id="sim-nome" value="Meu Produto" placeholder="Ex: Camiseta, Serviço de Design..." />
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Custo (R$) <span class="info-tip" title="Quanto você paga para produzir ou adquirir">i</span></label>
+            <input type="number" id="sim-custo" value="100" min="0" step="0.01" />
+          </div>
+          <div class="input-group">
+            <label>Margem de Lucro (%) <span class="info-tip" title="Percentual de lucro sobre o custo">i</span></label>
+            <input type="number" id="sim-margem" value="120" min="0" step="1" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Imposto (%) <span class="info-tip" title="Deixe 0 se não aplicável agora">i</span></label>
+            <input type="number" id="sim-imposto" value="0" min="0" step="0.1" />
+          </div>
+          <div class="input-group">
+            <label>Cenário</label>
+            <select id="sim-cenario">
+              <option value="repasse">Repassar taxa (preço diferente)</option>
+              <option value="absorver">Absorver taxa (preço único)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="calcularSimulador()">
+          🔄 Calcular Preços
+        </button>
+      </div>
+
+      <!-- Resultado rápido -->
+      <div class="card fade-in delay-1">
+        <div class="card-title">📋 Resumo Rápido</div>
+        <div id="resumo-rapido">
+          <p style="color:var(--texto-suave); text-align:center; padding:40px 0;">
+            Preencha os parâmetros e clique em <strong>Calcular Preços</strong>
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Resultado completo -->
+    <div class="card fade-in" style="margin-top:24px;" id="resultado-completo-card">
+      <div class="card-title">💰 Preços por Forma de Pagamento</div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('visa-master', this)">💳 Visa / Mastercard</button>
+        <button class="tab-btn" onclick="switchTab('elo-amex', this)">💳 Elo / Amex</button>
+      </div>
+
+      <div id="tab-visa-master" class="tab-content active">
+        <div class="result-grid" id="result-vm"></div>
+      </div>
+      <div id="tab-elo-amex" class="tab-content">
+        <div class="result-grid" id="result-ea"></div>
+      </div>
+
+      <!-- Gráfico de lucro -->
+      <div style="margin-top:28px;">
+        <div class="card-title" style="margin-bottom:16px;">📈 Lucro por Forma de Pagamento (Visa/Master)</div>
+        <div class="chart-wrap">
+          <canvas id="chartLucro"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SEÇÃO: PROMOÇÕES ───────────────────────────────────────────────────── -->
+  <section id="promocoes">
+    <h2 class="section-title">🔥 Simulador de Promoções (Descontos)</h2>
+    <div class="grid-2">
+      <div class="card fade-in">
+        <div class="card-title">⚙️ Parâmetros da Promoção</div>
+        <div class="input-group">
+          <label>Custo do Produto (R$)</label>
+          <input type="number" id="prom-custo" value="100" min="0" step="0.01" />
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Margem Original (%)</label>
+            <input type="number" id="prom-margem" value="120" min="0" step="1" />
+          </div>
+          <div class="input-group">
+            <label>Desconto Promoção (%)</label>
+            <input type="number" id="prom-desconto" value="40" min="0" max="100" step="1" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Bandeira</label>
+            <select id="prom-bandeira" onchange="calcularPromocao()">
+              <option value="vm">Visa / Mastercard</option>
+              <option value="ea">Elo / Amex</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>Forma de Pagamento</label>
+            <select id="prom-forma" onchange="calcularPromocao()">
+              <option value="pix">PIX (0% taxa)</option>
+              <option value="debito">Débito</option>
+              <option value="1x">Crédito 1x</option>
+              <option value="2x">Crédito 2x</option>
+              <option value="3x">Crédito 3x</option>
+              <option value="4x">Crédito 4x</option>
+              <option value="5x">Crédito 5x</option>
+              <option value="6x">Crédito 6x</option>
+              <option value="7x">Crédito 7x</option>
+              <option value="8x">Crédito 8x</option>
+              <option value="9x">Crédito 9x</option>
+              <option value="10x">Crédito 10x</option>
+              <option value="11x">Crédito 11x</option>
+              <option value="12x" selected>Crédito 12x</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" style="background:var(--vermelho);" onclick="calcularPromocao()">
+          🔥 Simular Promoção
+        </button>
+      </div>
+
+      <div class="card fade-in delay-1">
+        <div class="card-title">📋 Resultado da Promoção</div>
+        <div id="prom-resumo">
+          <p style="color:var(--texto-suave); text-align:center; padding:40px 0;">
+            Clique em <strong>Simular Promoção</strong> para ver os resultados
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card fade-in" style="margin-top:24px;">
+      <div class="card-title">💰 Todos os Cenários de Pagamento</div>
+      <div class="result-grid" id="prom-result-grid"></div>
+    </div>
+  </section>
+
+  <!-- ── SEÇÃO: COMPARAÇÃO ──────────────────────────────────────────────────── -->
+  <section id="comparacao">
+    <h2 class="section-title">📊 Comparação: Absorver vs Repassar Taxa</h2>
+    <div class="card fade-in">
+      <div class="card-title">⚙️ Parâmetros para Comparação</div>
+      <div class="input-row-3">
+        <div class="input-group">
+          <label>Custo (R$)</label>
+          <input type="number" id="comp-custo" value="100" min="0" step="0.01" />
+        </div>
+        <div class="input-group">
+          <label>Margem (%)</label>
+          <input type="number" id="comp-margem" value="120" min="0" step="1" />
+        </div>
+        <div class="input-group">
+          <label>Imposto (%)</label>
+          <input type="number" id="comp-imposto" value="0" min="0" step="0.1" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="calcularComparacao()">🔄 Comparar Cenários</button>
+    </div>
+
+    <div class="card fade-in delay-1" style="margin-top:24px;">
+      <div class="card-title">📋 Tabela Comparativa — Visa / Mastercard</div>
+      <div style="overflow-x:auto;">
+        <table class="comp-table" id="tabela-comparacao">
+          <thead>
+            <tr>
+              <th>Forma de Pagamento</th>
+              <th>Taxa</th>
+              <th>Preço (Repasse)</th>
+              <th>Lucro Repasse</th>
+              <th>Lucro Absorção</th>
+              <th>Diferença R$</th>
+              <th>Diferença %</th>
+              <th>Recomendação</th>
+            </tr>
+          </thead>
+          <tbody id="comp-tbody">
+            <tr><td colspan="8" style="text-align:center; padding:24px; color:var(--texto-suave);">Clique em "Comparar Cenários" para ver os resultados</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card fade-in delay-2" style="margin-top:24px;">
+      <div class="card-title">📈 Gráfico: Lucro Repasse vs Absorção</div>
+      <div class="chart-wrap">
+        <canvas id="chartComparacao"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SEÇÃO: DESCONTO PIX ────────────────────────────────────────────────── -->
+  <section id="desconto">
+    <h2 class="section-title">💰 Simulador de Desconto à Vista (PIX)</h2>
+    <div class="grid-2">
+
+      <div class="card fade-in">
+        <div class="card-title">⚙️ Parâmetros</div>
+        <div class="input-group">
+          <label>Custo do Produto (R$)</label>
+          <input type="number" id="desc-custo" value="100" min="0" step="0.01" />
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Margem Desejada (%)</label>
+            <input type="number" id="desc-margem" value="120" min="0" step="1" />
+          </div>
+          <div class="input-group">
+            <label>Imposto (%)</label>
+            <input type="number" id="desc-imposto" value="0" min="0" step="0.1" />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label>Comparar com (parcelas)</label>
+            <select id="desc-parcelas">
+              <option value="1">Crédito 1x</option>
+              <option value="2">Crédito 2x</option>
+              <option value="3">Crédito 3x</option>
+              <option value="4">Crédito 4x</option>
+              <option value="5">Crédito 5x</option>
+              <option value="6">Crédito 6x</option>
+              <option value="7">Crédito 7x</option>
+              <option value="8">Crédito 8x</option>
+              <option value="9">Crédito 9x</option>
+              <option value="10">Crédito 10x</option>
+              <option value="11">Crédito 11x</option>
+              <option value="12" selected>Crédito 12x</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>Bandeira</label>
+            <select id="desc-bandeira">
+              <option value="vm">Visa / Mastercard</option>
+              <option value="ea">Elo / Amex</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-verde btn-full" onclick="calcularDesconto()">
+          💰 Calcular Desconto Máximo
+        </button>
+      </div>
+
+      <div class="card fade-in delay-1">
+        <div class="card-title">📋 Resultado</div>
+        <div id="desc-resultado">
+          <p style="color:var(--texto-suave); text-align:center; padding:40px 0;">
+            Configure os parâmetros e clique em <strong>Calcular Desconto Máximo</strong>
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <strong>PrecificaPro</strong> — Simulador de Precificação Profissional &nbsp;|&nbsp;
+  Taxas configuradas para Visa/Master e Elo/Amex &nbsp;|&nbsp;
+  Todos os cálculos são estimativas baseadas nas taxas informadas
+</footer>
+
+<script>
+// ── Dados de taxas ────────────────────────────────────────────────────────────
+const TAXAS_VM = [
+  { forma: "PIX",          taxa: 0.0000 },
+  { forma: "Débito",       taxa: 0.0137 },
+  { forma: "Crédito 1x",   taxa: 0.0315 },
+  { forma: "Crédito 2x",   taxa: 0.0539 },
+  { forma: "Crédito 3x",   taxa: 0.0612 },
+  { forma: "Crédito 4x",   taxa: 0.0685 },
+  { forma: "Crédito 5x",   taxa: 0.0757 },
+  { forma: "Crédito 6x",   taxa: 0.0828 },
+  { forma: "Crédito 7x",   taxa: 0.0899 },
+  { forma: "Crédito 8x",   taxa: 0.0969 },
+  { forma: "Crédito 9x",   taxa: 0.1038 },
+  { forma: "Crédito 10x",  taxa: 0.1106 },
+  { forma: "Crédito 11x",  taxa: 0.1174 },
+  { forma: "Crédito 12x",  taxa: 0.1240 },
+];
+
+const TAXAS_EA = [
+  { forma: "PIX",          taxa: 0.0000 },
+  { forma: "Débito",       taxa: 0.0258 },
+  { forma: "Crédito 1x",   taxa: 0.0491 },
+  { forma: "Crédito 2x",   taxa: 0.0647 },
+  { forma: "Crédito 3x",   taxa: 0.0720 },
+  { forma: "Crédito 4x",   taxa: 0.0792 },
+  { forma: "Crédito 5x",   taxa: 0.0863 },
+  { forma: "Crédito 6x",   taxa: 0.0933 },
+  { forma: "Crédito 7x",   taxa: 0.1003 },
+  { forma: "Crédito 8x",   taxa: 0.1072 },
+  { forma: "Crédito 9x",   taxa: 0.1141 },
+  { forma: "Crédito 10x",  taxa: 0.1208 },
+  { forma: "Crédito 11x",  taxa: 0.1275 },
+  { forma: "Crédito 12x",  taxa: 0.1341 },
+];
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const fmt = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const fmtPct = (v) => (v * 100).toFixed(2) + '%';
+const round2 = (v) => Math.round(v * 100) / 100;
+
+function precoRepasse(custo, margem, imposto, taxa) {
+  return round2(custo * (1 + margem / 100) * (1 + imposto / 100) / (1 - taxa));
+}
+function lucroAbsorcao(precoUnico, custo, taxa) {
+  return round2(precoUnico - custo - precoUnico * taxa);
+}
+function nivelTaxa(t) {
+  if (t === 0) return '<span class="taxa-badge baixa">PIX</span>';
+  if (t < 0.04) return '<span class="taxa-badge baixa">Baixa</span>';
+  if (t < 0.08) return '<span class="taxa-badge media">Média</span>';
+  return '<span class="taxa-badge alta">Alta</span>';
+}
+
+// ── Preencher tabelas de taxas ────────────────────────────────────────────────
+function preencherTabelaTaxas(dados, tbodyId) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = dados.map(d => `
+    <tr>
+      <td>${d.forma}</td>
+      <td><strong>${fmtPct(d.taxa)}</strong></td>
+      <td>${nivelTaxa(d.taxa)}</td>
+    </tr>
+  `).join('');
+}
+
+// ── Gráfico de taxas ──────────────────────────────────────────────────────────
+let chartTaxas, chartLucro, chartComp;
+
+function criarGraficoTaxas() {
+  const labels = TAXAS_VM.map(d => d.forma);
+  const vm = TAXAS_VM.map(d => +(d.taxa * 100).toFixed(2));
+  const ea = TAXAS_EA.map(d => +(d.taxa * 100).toFixed(2));
+
+  chartTaxas = new Chart(document.getElementById('chartTaxas'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Visa / Mastercard',
+          data: vm,
+          backgroundColor: 'rgba(37,99,235,0.75)',
+          borderColor: '#2563EB',
+          borderWidth: 1.5,
+          borderRadius: 5,
+        },
+        {
+          label: 'Elo / Amex',
+          data: ea,
+          backgroundColor: 'rgba(234,88,12,0.75)',
+          borderColor: '#EA580C',
+          borderWidth: 1.5,
+          borderRadius: 5,
+        },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: v => v + '%' }, grid: { color: '#E2E8F0' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ── Simulador ─────────────────────────────────────────────────────────────────
+function calcularSimulador() {
+  const custo   = parseFloat(document.getElementById('sim-custo').value)   || 0;
+  const margem  = parseFloat(document.getElementById('sim-margem').value)  || 0;
+  const imposto = parseFloat(document.getElementById('sim-imposto').value) || 0;
+  const cenario = document.getElementById('sim-cenario').value;
+  const nome    = document.getElementById('sim-nome').value || 'Produto';
+
+  const precoBase = round2(custo * (1 + margem / 100) * (1 + imposto / 100));
+
+  // Resumo rápido
+  const lucroPixPct = margem;
+  document.getElementById('resumo-rapido').innerHTML = `
+    <div style="display:grid; gap:12px;">
+      <div style="background:var(--azul-claro); border-radius:8px; padding:14px;">
+        <div style="font-size:0.8rem; color:var(--azul-escuro); font-weight:600;">PRODUTO</div>
+        <div style="font-size:1.1rem; font-weight:800; color:var(--azul-escuro);">${nome}</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div style="background:var(--cinza-bg); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:var(--texto-suave); font-weight:600;">CUSTO</div>
+          <div style="font-size:1.2rem; font-weight:800;">${fmt(custo)}</div>
+        </div>
+        <div style="background:var(--verde-claro); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:var(--verde-escuro); font-weight:600;">PREÇO PIX</div>
+          <div style="font-size:1.2rem; font-weight:800; color:var(--verde-escuro);">${fmt(precoBase)}</div>
+        </div>
+      </div>
+      <div style="background:var(--amarelo-claro); border-radius:8px; padding:12px; text-align:center; border:2px solid var(--amarelo);">
+        <div style="font-size:0.8rem; color:#92400E; font-weight:600;">LUCRO BRUTO NO PIX</div>
+        <div style="font-size:1.5rem; font-weight:900; color:#92400E;">${fmt(precoBase - custo)} (${margem}%)</div>
+      </div>
+      <div style="font-size:0.8rem; color:var(--texto-suave); text-align:center;">
+        Cenário: <strong>${cenario === 'repasse' ? 'Repasse de taxa (preço diferente por forma)' : 'Absorção de taxa (preço único)'}</strong>
+      </div>
+    </div>
+  `;
+
+  // Resultados VM
+  renderResultados('result-vm', TAXAS_VM, custo, margem, imposto, cenario, precoBase);
+  renderResultados('result-ea', TAXAS_EA, custo, margem, imposto, cenario, precoBase);
+
+  // Gráfico de lucro
+  atualizarGraficoLucro(custo, margem, imposto, cenario, precoBase);
+}
+
+function renderResultados(containerId, taxas, custo, margem, imposto, cenario, precoBase) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = taxas.map((d, i) => {
+    let preco, lucro, parcela = null;
+    const n = i; // índice = parcelas (0=PIX, 1=débito, 2=1x...)
+    const nParc = i >= 2 ? i : 1;
+
+    if (cenario === 'repasse') {
+      preco = precoRepasse(custo, margem, imposto, d.taxa);
+      lucro = round2(preco - custo - preco * d.taxa);
+      if (nParc > 1) parcela = round2(preco / nParc);
+    } else {
+      preco = precoBase;
+      lucro = lucroAbsorcao(precoBase, custo, d.taxa);
+    }
+
+    const isDestaque = d.taxa === 0;
+    const isPerda = lucro < 0;
+    const classeItem = isDestaque ? 'destaque' : isPerda ? 'perda' : '';
+    const classeLucro = lucro >= 0 ? 'lucro-pos' : 'lucro-neg';
+    const lucroPct = custo > 0 ? ((lucro / custo) * 100).toFixed(1) : '0';
+
+    return `
+      <div class="result-item ${classeItem}">
+        <div class="result-item-label">${d.forma}</div>
+        <div class="result-item-preco">${fmt(preco)}</div>
+        <div class="result-item-lucro ${classeLucro}">Lucro: ${fmt(lucro)} (${lucroPct}%)</div>
+        ${parcela ? `<div class="result-item-parcela">${nParc}x de ${fmt(parcela)}</div>` : ''}
+        <div style="font-size:0.7rem; color:var(--texto-suave); margin-top:2px;">Taxa: ${fmtPct(d.taxa)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function atualizarGraficoLucro(custo, margem, imposto, cenario, precoBase) {
+  const labels = TAXAS_VM.map(d => d.forma);
+  const lucros = TAXAS_VM.map((d, i) => {
+    if (cenario === 'repasse') {
+      const preco = precoRepasse(custo, margem, imposto, d.taxa);
+      return round2(preco - custo - preco * d.taxa);
+    } else {
+      return lucroAbsorcao(precoBase, custo, d.taxa);
+    }
+  });
+
+  const cores = lucros.map(l => l >= 0 ? 'rgba(22,163,74,0.75)' : 'rgba(220,38,38,0.75)');
+  const bordas = lucros.map(l => l >= 0 ? '#16A34A' : '#DC2626');
+
+  if (chartLucro) chartLucro.destroy();
+  chartLucro = new Chart(document.getElementById('chartLucro'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Lucro (R$)',
+        data: lucros,
+        backgroundColor: cores,
+        borderColor: bordas,
+        borderWidth: 1.5,
+        borderRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` Lucro: ${fmt(ctx.parsed.y)}` } }
+      },
+      scales: {
+        y: { ticks: { callback: v => 'R$ ' + v.toFixed(0) }, grid: { color: '#E2E8F0' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ── Comparação ────────────────────────────────────────────────────────────────
+function calcularComparacao() {
+  const custo   = parseFloat(document.getElementById('comp-custo').value)   || 0;
+  const margem  = parseFloat(document.getElementById('comp-margem').value)  || 0;
+  const imposto = parseFloat(document.getElementById('comp-imposto').value) || 0;
+  const precoBase = round2(custo * (1 + margem / 100) * (1 + imposto / 100));
+
+  const tbody = document.getElementById('comp-tbody');
+  tbody.innerHTML = TAXAS_VM.map((d, i) => {
+    const precoRep = precoRepasse(custo, margem, imposto, d.taxa);
+    const lucroRep = round2(precoRep - custo - precoRep * d.taxa);
+    const lucroAbs = lucroAbsorcao(precoBase, custo, d.taxa);
+    const difR = round2(lucroRep - lucroAbs);
+    const difPct = lucroAbs !== 0 ? ((difR / Math.abs(lucroAbs)) * 100).toFixed(1) : '—';
+
+    let recomTag;
+    if (lucroAbs < 0) recomTag = '<span class="tag-prejuizo">⚠️ Cuidado</span>';
+    else if (lucroRep >= lucroAbs) recomTag = '<span class="tag-repassar">✅ Repassar</span>';
+    else recomTag = '<span class="tag-absorver">🔄 Avaliar</span>';
+
+    const corLucroRep = lucroRep >= 0 ? 'color:var(--verde-escuro);font-weight:700' : 'color:var(--vermelho);font-weight:700';
+    const corLucroAbs = lucroAbs >= 0 ? 'color:var(--verde-escuro);font-weight:700' : 'color:var(--vermelho);font-weight:700';
+    const corDif = difR >= 0 ? 'color:var(--verde-escuro)' : 'color:var(--vermelho)';
+
+    return `
+      <tr>
+        <td>${d.forma}</td>
+        <td>${fmtPct(d.taxa)}</td>
+        <td>${fmt(precoRep)}</td>
+        <td style="${corLucroRep}">${fmt(lucroRep)}</td>
+        <td style="${corLucroAbs}">${fmt(lucroAbs)}</td>
+        <td style="${corDif}">${difR >= 0 ? '+' : ''}${fmt(difR)}</td>
+        <td style="${corDif}">${difR >= 0 ? '+' : ''}${difPct}%</td>
+        <td>${recomTag}</td>
+      </tr>
+    `;
+  }).join('');
+
+  // Gráfico comparação
+  const labels = TAXAS_VM.map(d => d.forma);
+  const lucrosRep = TAXAS_VM.map(d => {
+    const p = precoRepasse(custo, margem, imposto, d.taxa);
+    return round2(p - custo - p * d.taxa);
+  });
+  const lucrosAbs = TAXAS_VM.map(d => lucroAbsorcao(precoBase, custo, d.taxa));
+
+  if (chartComp) chartComp.destroy();
+  chartComp = new Chart(document.getElementById('chartComparacao'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Lucro — Repasse de Taxa',
+          data: lucrosRep,
+          borderColor: '#2563EB',
+          backgroundColor: 'rgba(37,99,235,0.1)',
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointBackgroundColor: '#2563EB',
+          fill: true,
+          tension: 0.3,
+        },
+        {
+          label: 'Lucro — Absorção de Taxa',
+          data: lucrosAbs,
+          borderColor: '#EA580C',
+          backgroundColor: 'rgba(234,88,12,0.08)',
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointBackgroundColor: '#EA580C',
+          fill: true,
+          tension: 0.3,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}` } }
+      },
+      scales: {
+        y: { ticks: { callback: v => 'R$ ' + v.toFixed(0) }, grid: { color: '#E2E8F0' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ── Desconto PIX ──────────────────────────────────────────────────────────────
+function calcularDesconto() {
+  const custo    = parseFloat(document.getElementById('desc-custo').value)    || 0;
+  const margem   = parseFloat(document.getElementById('desc-margem').value)   || 0;
+  const imposto  = parseFloat(document.getElementById('desc-imposto').value)  || 0;
+  const parcelas = parseInt(document.getElementById('desc-parcelas').value)   || 12;
+  const bandeira = document.getElementById('desc-bandeira').value;
+
+  const taxas = bandeira === 'vm' ? TAXAS_VM : TAXAS_EA;
+  // índice: 0=PIX, 1=débito, 2=1x, 3=2x, ... n+1 = nx
+  const taxaParc = taxas[parcelas + 1]?.taxa ?? taxas[taxas.length - 1].taxa;
+  const taxaPix  = 0;
+
+  const precoUnico = round2(custo * (1 + margem / 100) * (1 + imposto / 100));
+  const lucroPix   = round2(precoUnico - custo);
+  const lucroParc  = round2(precoUnico - custo - precoUnico * taxaParc);
+  const descontoMax = round2(lucroPix - lucroParc);
+  const descontoMaxPct = round2((descontoMax / precoUnico) * 100);
+  const precoPIXDesconto = round2(precoUnico - descontoMax);
+  const precoParcelado = precoRepasse(custo, margem, imposto, taxaParc);
+  const parcelaValor = round2(precoParcelado / parcelas);
+
+  document.getElementById('desc-resultado').innerHTML = `
+    <div style="display:grid; gap:12px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div style="background:var(--cinza-bg); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:var(--texto-suave); font-weight:600;">PREÇO CHEIO (PIX)</div>
+          <div style="font-size:1.2rem; font-weight:800;">${fmt(precoUnico)}</div>
+        </div>
+        <div style="background:var(--azul-claro); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:var(--azul-escuro); font-weight:600;">PREÇO PARCELADO (${parcelas}x)</div>
+          <div style="font-size:1.2rem; font-weight:800; color:var(--azul-escuro);">${fmt(precoParcelado)}</div>
+          <div style="font-size:0.8rem; color:var(--azul-escuro);">${parcelas}x de ${fmt(parcelaValor)}</div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div style="background:var(--verde-claro); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:var(--verde-escuro); font-weight:600;">LUCRO NO PIX</div>
+          <div style="font-size:1.1rem; font-weight:800; color:var(--verde-escuro);">${fmt(lucroPix)}</div>
+        </div>
+        <div style="background:var(--amarelo-claro); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:#92400E; font-weight:600;">LUCRO NO CRÉDITO ${parcelas}x</div>
+          <div style="font-size:1.1rem; font-weight:800; color:#92400E;">${fmt(lucroParc)}</div>
+        </div>
+      </div>
+      <div class="desc-result">
+        <h3>Desconto máximo que você pode oferecer no PIX</h3>
+        <div class="big">${fmt(descontoMax)} (${descontoMaxPct}%)</div>
+        <p>Preço PIX com desconto máximo: <strong>${fmt(precoPIXDesconto)}</strong></p>
+        <p style="margin-top:6px; font-size:0.8rem;">Comparado ao crédito ${parcelas}x (${(taxaParc*100).toFixed(2)}% de taxa) — ${bandeira === 'vm' ? 'Visa/Master' : 'Elo/Amex'}</p>
+      </div>
+    </div>
+  `;
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function calcularPromocao() {
+  const custo    = parseFloat(document.getElementById('prom-custo').value)    || 0;
+  const margem   = parseFloat(document.getElementById('prom-margem').value)   || 0;
+  const desconto = parseFloat(document.getElementById('prom-desconto').value) || 0;
+  const bandeira = document.getElementById('prom-bandeira').value;
+  const forma    = document.getElementById('prom-forma').value;
+
+  const precoOriginal = round2(custo * (1 + margem / 100));
+  const precoPromo    = round2(precoOriginal * (1 - desconto / 100));
+  const lucroBruto    = round2(precoPromo - custo);
+
+  // Buscar taxa da forma selecionada
+  const taxas = bandeira === 'vm' ? TAXAS_VM : TAXAS_EA;
+  let taxaSelecionada = 0;
+  let formaLabel = forma;
+
+  if (forma === 'pix') {
+    taxaSelecionada = taxas[0].taxa;
+    formaLabel = 'PIX';
+  } else if (forma === 'debito') {
+    taxaSelecionada = taxas[1].taxa;
+    formaLabel = 'Débito';
+  } else {
+    const nParc = parseInt(forma.replace('x', ''));
+    const idx = nParc + 1;
+    if (idx < taxas.length) {
+      taxaSelecionada = taxas[idx].taxa;
+      formaLabel = `Crédito ${nParc}x`;
+    }
+  }
+
+  const lucroSelecionado = round2(precoPromo - custo - precoPromo * taxaSelecionada);
+  const lucroSelecionadoPct = custo > 0 ? ((lucroSelecionado / custo) * 100).toFixed(1) : '0';
+  const isPerda = lucroSelecionado < 0;
+  const bandeiraNome = bandeira === 'vm' ? 'Visa/Mastercard' : 'Elo/Amex';
+
+  document.getElementById('prom-resumo').innerHTML = `
+    <div style="display:grid; gap:12px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div style="background:var(--cinza-bg); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:var(--texto-suave); font-weight:600;">PREÇO ORIGINAL</div>
+          <div style="font-size:1.1rem; font-weight:800; text-decoration:line-through; color:var(--texto-suave);">${fmt(precoOriginal)}</div>
+        </div>
+        <div style="background:var(--vermelho-claro); border-radius:8px; padding:12px; text-align:center; border:2px solid var(--vermelho);">
+          <div style="font-size:0.75rem; color:var(--vermelho); font-weight:600;">PREÇO PROMO (-${desconto}%)</div>
+          <div style="font-size:1.3rem; font-weight:900; color:var(--vermelho);">${fmt(precoPromo)}</div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div style="background:var(--cinza-bg); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:var(--texto-suave); font-weight:600;">BANDEIRA</div>
+          <div style="font-size:1rem; font-weight:800;">${bandeiraNome}</div>
+        </div>
+        <div style="background:var(--azul-claro); border-radius:8px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:var(--azul-escuro); font-weight:600;">FORMA DE PAGAMENTO</div>
+          <div style="font-size:1rem; font-weight:800; color:var(--azul-escuro);">${formaLabel}</div>
+        </div>
+      </div>
+      <div style="background:${isPerda ? 'var(--vermelho-claro)' : 'var(--verde-claro)'}; border-radius:8px; padding:12px; text-align:center; border:2px solid ${isPerda ? 'var(--vermelho)' : 'var(--verde-medio)'};">
+        <div style="font-size:0.8rem; font-weight:600;">LUCRO REAL (COM TAXA ${(taxaSelecionada*100).toFixed(2)}%)</div>
+        <div style="font-size:1.5rem; font-weight:900; color:${isPerda ? 'var(--vermelho)' : 'var(--verde-escuro)'};">R$ ${lucroSelecionado.toFixed(2).replace('.', ',')}</div>
+        <div style="font-size:0.85rem; margin-top:4px; color:${isPerda ? 'var(--vermelho)' : 'var(--verde-escuro)'}; font-weight:700;">${isPerda ? '❌ PREJUÍZO' : '✅ LUCRO'} (${lucroSelecionadoPct}%)</div>
+      </div>
+    </div>
+  `;
+
+  // Mostrar todos os cenários
+  const grid = document.getElementById('prom-result-grid');
+  grid.innerHTML = taxas.map((d, i) => {
+    const lucroReal = round2(precoPromo - custo - precoPromo * d.taxa);
+    const isPerda = lucroReal < 0;
+    const isSelected = (forma === 'pix' && i === 0) ||
+                       (forma === 'debito' && i === 1) ||
+                       (i === parseInt(forma.replace('x', '')) + 1);
+    return `
+      <div class="result-item ${isPerda ? 'perda' : 'destaque'} ${isSelected ? 'destaque' : ''}" style="${isSelected ? 'box-shadow: 0 0 0 3px var(--azul-medio); transform: scale(1.05);' : ''}">
+        <div class="result-item-label">${d.forma}</div>
+        <div class="result-item-preco">${fmt(precoPromo)}</div>
+        <div class="result-item-lucro ${isPerda ? 'lucro-neg' : 'lucro-pos'}">
+          ${isPerda ? 'PREJUÍZO' : 'LUCRO'}: ${fmt(lucroReal)}
+        </div>
+        <div style="font-size:0.7rem; color:var(--texto-suave); margin-top:2px;">Taxa: ${fmtPct(d.taxa)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+  preencherTabelaTaxas(TAXAS_VM, 'tabela-vm');
+  preencherTabelaTaxas(TAXAS_EA, 'tabela-ea');
+  criarGraficoTaxas();
+  calcularSimulador();
+  calcularComparacao();
+  calcularDesconto();
+  setTimeout(() => calcularPromocao(), 100);
+});
+</script>
+</body>
+</html>
