@@ -4,6 +4,15 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Precificação Profissional — Simulador de Taxas</title>
+<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#1A3A5C" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="PrecificaPro" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
   /* ── Reset & Base ──────────────────────────────────────────────────────── */
@@ -55,6 +64,8 @@
   }
   .logo { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.5px; }
   .logo span { color: #93C5FD; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 36px; height: 36px; border-radius: 9px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
   nav { display: flex; gap: 4px; }
   nav a {
     color: rgba(255,255,255,0.8); text-decoration: none;
@@ -279,7 +290,7 @@
 <!-- HEADER -->
 <header>
   <div class="header-inner">
-    <div class="logo">💳 Precifica<span>Pro</span></div>
+    <div class="logo"><img src="icons/icon.svg" alt="" class="logo-icon" />Precifica<span>Pro</span></div>
     <nav>
       <a href="#taxas" class="active">Taxas</a>
       <a href="#simulador">Simulador</a>
@@ -1122,6 +1133,11 @@ function switchTab(id, btn) {
   calcularDesconto();
   setTimeout(() => calcularPromocao(), 100);
 });
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
 </script>
 </body>
 </html>
